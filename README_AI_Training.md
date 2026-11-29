@@ -244,26 +244,21 @@ No single model performed best across all metrics. Logistic Regression achieved 
 
 These results demonstrate the importance of evaluating multiple metrics rather than relying solely on accuracy.
 
-### Current Conclusions
+### Current Model Conclusions
 
-The experiments showed that model selection depends on the business objective.
+The experiments showed that model selection depends on the business objective. If maximizing the detection of defaulted borrowers is the primary goal, the class-balanced Logistic Regression model currently provides the strongest recall performance. If a balance between precision and recall is preferred, XGBoost currently produces the highest F1 Score. Random Forest offers strong overall predictive performance and interpretability.
 
-If maximizing detection of defaulted borrowers is the primary goal, the class-balanced Logistic Regression model currently provides the strongest recall performance. If a balance between precision and recall is preferred, XGBoost currently produces the highest F1 Score. Random Forest offers strong overall predictive performance and interpretability.
+At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for final selection. Further hyperparameter tuning will be performed on these models to explore potential performance improvements before selecting the final model for evaluation on the test dataset.
 
-At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for final selection.
+### Hyperparameter Optimisation
 
-### Remaining Work
+Hyperparameter optimisation was performed to improve model performance and address class imbalance within the dataset. For Logistic Regression, the `class_weight='balanced'` parameter was introduced, which significantly improved the model's ability to identify defaulted loans. A similar approach was applied to XGBoost using the `scale_pos_weight` parameter to give greater importance to the minority default class.
 
-The current experiments establish baseline performance and provide an initial comparison of model architectures. Additional work is planned to further improve and validate model performance:
+These experiments demonstrated that model performance can be significantly influenced by hyperparameter choices and helped identify the most promising candidate models.
 
-- Hyperparameter optimisation of Random Forest and XGBoost.
-- GPU-based Neural Network training and comparison with CPU execution.
-- Final model selection based on tuned model performance.
-- Evaluation on the held-out test dataset.
-- Detailed error analysis using confusion matrices and misclassified examples.
-- Creation of a model card documenting the final selected model.
+Based on the baseline results, Random Forest and XGBoost have been selected for further hyperparameter tuning in the next phase of the project. Future experiments will focus on tuning key parameters such as the number of trees, tree depth, learning rate, and class balancing settings to further improve predictive performance. All tuning activities will continue to use the development dataset, while the test dataset will remain reserved for final model evaluation.
 
-These steps will support a more robust model selection process and provide additional evidence for the final project conclusions.
+
 
 # MLOps and Experiment Tracking
 
@@ -347,35 +342,6 @@ Machine learning experiments were executed using fixed random seeds where suppor
 The project workflow, preprocessing steps, feature engineering decisions, and model configurations were documented to enable another student to reproduce the main experimental results using the same dataset and execution environment.
 
 
-# Hyperparameter Optimisation
-
-Hyperparameter optimisation was performed to improve model performance and identify configurations that provide the best balance between Accuracy, Precision, Recall, F1 Score, and ROC-AUC. All model comparisons and parameter selection activities were conducted using the development dataset, while the test dataset was reserved for final evaluation to prevent test-set leakage.
-
-Initial hyperparameter experiments were conducted to address class imbalance within the dataset. For Logistic Regression, the `class_weight='balanced'` parameter was evaluated and resulted in a substantial improvement in recall compared to the standard model. Similarly, XGBoost experiments investigated the use of the `scale_pos_weight` parameter to increase the importance of the minority default class.
-
-Based on the baseline results, Random Forest and XGBoost were identified as the primary candidates for further optimisation due to their strong predictive performance. Planned tuning activities will focus on parameters that control model complexity, generalisation capability, and class prediction behaviour.
-
-### Planned Random Forest Parameters
-
-| Parameter | Candidate Values |
-|------------|------------------|
-| n_estimators | 100, 200, 300 |
-| max_depth | 5, 10, 20 |
-| min_samples_split | 2, 5, 10 |
-| min_samples_leaf | 1, 2, 4 |
-
-### Planned XGBoost Parameters
-
-| Parameter | Candidate Values |
-|------------|------------------|
-| n_estimators | 100, 200, 300 |
-| max_depth | 3, 5, 7 |
-| learning_rate | 0.01, 0.05, 0.1 |
-| scale_pos_weight | Based on class distribution |
-
-A random search or grid search strategy will be used to evaluate combinations of these parameters on the development dataset. The resulting configurations will be compared using multiple evaluation metrics, with particular emphasis placed on Recall, F1 Score, and ROC-AUC due to the credit-risk nature of the problem and the importance of identifying defaulted borrowers.
-
-The best-performing hyperparameter configurations will be selected for final evaluation on the held-out test dataset.
 
 # Error Analysis and Model Weaknesses
 
