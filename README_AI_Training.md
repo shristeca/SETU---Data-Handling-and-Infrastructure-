@@ -59,7 +59,8 @@ test_df = test_df.reset_index(
 )
 ```
 
-Target Variable Distribution
+### Target Variable Distribution
+
 The target variable defaulted was examined after splitting to ensure that both classes were represented in each dataset.
 Training Set
 
@@ -80,9 +81,7 @@ Feature engineering was performed to prepare the loan portfolio dataset for mach
 
 ### Skewness Correction
 Exploratory Data Analysis identified significant positive skewness in several numerical variables, particularly Exposure at 
-Default (EAD), Interest Coverage, and Debt-to-Equity Ratio. Highly skewed variables can negatively impact model performance 
-by introducing extreme values and uneven feature distributions.
-To address this issue, a logarithmic transformation was applied to the identified variables. 
+Default (EAD), Interest Coverage, and Debt-to-Equity Ratio. A logarithmic transformation was applied to the identified variables. 
 The transformation reduced skewness, compressed extreme values, and produced distributions that were more suitable for 
 machine learning algorithms while preserving the underlying relationships within the data.
 
@@ -100,12 +99,8 @@ for col in ['ead', 'interest_coverage', 'debt_to_equity']:
 
 ### Categorical Feature Encoding
 Machine learning algorithms require numerical input features and cannot directly process categorical text values. 
-Therefore, categorical variables were encoded before model training. The Initial Credit Rating feature was encoded using 
-ordinal encoding because credit ratings possess a natural order representing borrower credit quality. Ratings were mapped 
-from the lowest risk category (CCC) to the highest credit quality category (AAA), preserving the ranking information 
-contained within the feature. The remaining categorical variables, including Sector, Loan Type, and Collateral Type, were 
-transformed using One-Hot Encoding. This created binary indicator variables for each category and prevented the model from 
-assuming an artificial ordering between nominal categories.
+Therefore, categorical variables were encoded before model training. The Initial_Rating feature was encoded using 
+ordinal encoding. Ratings were mapped from the lowest risk category (CCC) to the highest credit quality category (AAA), preserving the ranking information contained within the feature. The remaining categorical variables, including Sector, Loan Type, and Collateral Type, were transformed using One-Hot Encoding. 
 
 ```
 ##Ordinal Encoding for initial rating so that its ranked in order
@@ -148,11 +143,7 @@ x_test_cat_encoded = encoder.transform(
 ```
 
 ### Feature Scaling
-Numerical variables were standardised using StandardScaler. Feature scaling ensured that variables measured on different 
-scales contributed more equally during model training. Standardisation was applied to variables including Maturity Months, 
-Credit Score, EAD, Coupon Rate, Leverage, Interest Coverage, and Debt-to-Equity Ratio. Scaling was fitted using only the 
-training dataset and subsequently applied to the development and test datasets to prevent data leakage and ensure a 
-realistic evaluation process.
+Numerical variables were standardised using StandardScaler to ensure variables measured on different scales contributed more equally during model training. Standardisation was applied to variables including Maturity Months, Credit Score, EAD, Coupon Rate, Leverage, Interest Coverage, and Debt-to-Equity Ratio. Scaling was fitted using only the training dataset and subsequently applied to the development and test datasets to prevent data leakage.
 
 ```
 scale_cols = ['maturity_months', 'credit_score', 'ead',
@@ -185,8 +176,6 @@ test_scale_df[scale_cols] = scaler.transform(
 ### Model Selection Strategy
 
 The objective of this project was to predict loan defaults using historical borrower, loan, and financial information. As of now 4 model types were evaluated and compared.
-
-A range of models were selected to represent different machine learning approaches:
 
 - **Logistic Regression** (linear baseline model)
 - **Random Forest** (ensemble tree-based model)
@@ -296,7 +285,7 @@ These results demonstrate the importance of evaluating multiple metrics rather t
 
 The experiments showed that model selection depends on the business objective. If maximizing the detection of defaulted borrowers is the primary goal, the class-balanced Logistic Regression model currently provides the strongest recall performance. If a balance between precision and recall is preferred, XGBoost currently produces the highest F1 Score. Random Forest offers strong overall predictive performance and interpretability.
 
-At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for further optimization. Further hyperparameter tuning will be performed on these models to explore potential performance improvements before selecting the final model for evaluation on the test dataset.
+At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for further optimization.
 
 ### Hyperparameter Optimisation
 
@@ -351,11 +340,8 @@ runs[[
     'metrics.ROC_AUC'
 ]]
 ```
-<img width="639" height="165" alt="image" src="https://github.com/user-attachments/assets/2113e45c-5053-409b-97b5-adb37d417018" />
 
 The experiment history revealed that different models performed best on different evaluation metrics. Logistic Regression achieved the highest ROC\-AUC, Balanced Logistic Regression achieved the highest recall, Random Forest achieved the highest accuracy, and XGBoost achieved the highest F1 Score. These findings informed the selection of candidate models for further tuning and evaluation.
-
-Additional experiments, including hyperparameter tuning, GPU-based Neural Network training, final model selection, and future model evaluations, will continue to be tracked using MLflow to ensure consistent experiment management and reproducibility throughout the project.
 
 
 ## Compute Architecture Selection
@@ -368,6 +354,11 @@ Reproducibility was considered throughout the project to ensure that experiments
 To support reproducibility, datasets were saved after each major preprocessing stage in Parquet format and stored in Google Cloud Storage (GCS). Separate versions were maintained for the training, development, and test datasets, reducing the need to repeat preprocessing steps.
 Fixed random seeds were used where applicable, and MLflow was used to record model configurations, parameters, and evaluation metrics. In addition, preprocessing steps, feature engineering decisions, and model settings were documented to enable the experiments to be reproduced in the same environment.
 
+<img width="720" height="350" alt="image" src="https://github.com/user-attachments/assets/5cb491da-7e5d-463f-9dbf-7ceafa7383a1" />
+
+
+The complete implementation of the project, including data preprocessing, feature engineering, model development, MLflow tracking, and evaluation, is provided in the link [Loan Portfolio-AI Training](https://github.com/shristeca/SETU---Data-Handling-and-Infrastructure-/blob/main/Project_AI_Infra_AI_Training.ipynb)
+ 
 
 ## Error Analysis and Model Weaknesses
 
@@ -376,8 +367,11 @@ The experiments showed that all models produced both false positives and false n
 Class balancing significantly improved the recall metrics of Logistic Regression, allowing the model to identify more defaulted loans, but this came at the cost of lower precision and an increase in false positive predictions. This highlights the trade-off between detecting risky borrowers and incorrectly flagging safe borrowers.
 The results also showed that different models demonstrated different strengths, indicating that model selection requires balancing multiple performance metrics.
 
+<img width="639" height="165" alt="image" src="https://github.com/user-attachments/assets/2113e45c-5053-409b-97b5-adb37d417018" />
 
-# Model Card
+## Model Card
+
+Based on the experimented models below model has been selected as best for this credit risk modelling.
 
 ### Model Name
 
