@@ -76,9 +76,7 @@ The dataset therefore exhibits class imbalance, with substantially fewer default
 
 
 ## Feature Engineering and Data Preparation
-Feature engineering was performed to prepare the loan portfolio dataset for machine learning modelling. 
-The objective was to improve data quality, ensure compatibility with machine learning algorithms, 
-and create a reproducible preprocessing pipeline.
+Feature engineering was performed to prepare the loan portfolio dataset for machine learning modelling. The objective was to improve data quality, ensure compatibility with machine learning algorithms, create a reproducible preprocessing pipeline, and minimise the risk of data leakage. To prevent data leakage, preprocessing transformations were fitted on the training dataset and then applied to the development and test datasets without using any information from future observations.
 
 ### Skewness Correction
 Exploratory Data Analysis identified significant positive skewness in several numerical variables, particularly Exposure at 
@@ -99,7 +97,6 @@ for col in ['ead', 'interest_coverage', 'debt_to_equity']:
 
     X_test[col] = np.log1p(X_test[col])
 ```
-
 
 ### Categorical Feature Encoding
 Machine learning algorithms require numerical input features and cannot directly process categorical text values. 
@@ -200,35 +197,86 @@ A range of models were selected to represent different machine learning approach
 
 Logistic Regression was selected as the baseline model because it is widely used in credit-risk modelling and provides a simple, interpretable benchmark.
 
+```
+log_reg = LogisticRegression(
+    random_state=42,
+    max_iter=1000
+)
+```
+
 The initial Logistic Regression model achieved high accuracy (92.1%) and strong precision (70.7%), indicating that when the model predicted a loan would default, it was often correct. However, recall was only 6.3%, meaning that the model failed to identify most defaulted loans. This indicated that the dataset was imbalanced and that accuracy alone was not a reliable measure of model performance for this problem. To address this issue, a class-weighted Logistic Regression model was developed.
 
 
 ### Balanced Logistic Regression
 
 To address class imbalance, the class_weight='balanced' parameter was applied to the Logistic Regression model, giving greater importance to defaulted loans during training.
+
+```
+log_reg_balanced = LogisticRegression(
+    class_weight='balanced',
+    random_state=42,
+    max_iter=1000
+)
+```
+
 This increased recall from 6.3% to 71.8% and improved the F1 Score from 0.116 to 0.421, enabling the model to identify significantly more defaulted loans. Although accuracy decreased, the balanced model was more effective at detecting high-risk borrowers.
 A similar balancing approach was also tested in XGBoost using the scale_pos_weight parameter.
 
 ### Random Forest
 
 Random Forest was selected because it can capture complex patterns and relationships within the data. The model achieved the highest accuracy (92.2%) while maintaining a good balance between precision and recall.
+
+```
+random_forest = RandomForestClassifier(
+    random_state = 42
+)
+```
+
 Feature importance analysis showed that Coupon Rate, Credit Score, EAD, Interest Coverage, Debt-to-Equity Ratio, Leverage, and Initial Rating were the most important predictors of loan default. Overall, Random Forest provided strong predictive performance and useful insights into the factors influencing default risk.
+
+```
+feature_importance = pd.DataFrame({
+    'Feature': x_train_models.columns,
+    'Importance': random_forest.feature_importances_
+})
+
+feature_importance = feature_importance.sort_values(
+    'Importance',
+    ascending=False
+)
+
+feature_importance.head(10)
+```
 
 ### XGBoost
 
 XGBoost was selected because gradient boosting methods frequently achieve state-of-the-art performance on structured tabular datasets.
 
+```
+xgb_model = XGBClassifier(
+    random_state=42,
+    eval_metric='logloss'
+)
+```
+
 The standard XGBoost model achieved the highest F1 Score (0.449), indicating the strongest balance between precision and recall among the models evaluated. A class-balanced version of XGBoost was also tested to improve minority class detection. This increased recall but reduced overall precision and accuracy.
+
+```
+xgb_balanced = XGBClassifier(
+    random_state=42,
+    eval_metric='logloss',
+    scale_pos_weight=4.93
+)
+```
 
 The results demonstrated the trade-off between identifying more defaults and generating additional false positives.
 
 ### Neural Network
 
-A Multi-Layer Perceptron (MLP) Neural Network was developed to evaluate a deep learning approach to the problem.
+A Multi-Layer Perceptron (MLP) Neural Network was developed to evaluate a deep learning approach to the problem. The model was trained for 50 epochs using the Adam optimizer, a learning rate of 0.001, and a batch size of 128. The Neural Network achieved an F1 Score of 0.415 and a ROC-AUC of 0.856. Training loss decreased consistently throughout the training process, indicating successful learning and model convergence. Although the Neural Network produced competitive results, it did not outperform the best-performing tree-based models on this structured credit-risk dataset.
 
-The model achieved competitive results with an F1 Score of 0.415 and a ROC-AUC of 0.856. Training loss decreased consistently throughout training, indicating successful learning and model convergence.
+<img width="700" height="470" alt="image" src="https://github.com/user-attachments/assets/3690518c-17b9-4cf2-b32d-d28938a3ccec" />
 
-Although the Neural Network performed reasonably well, it did not outperform the best tree-based models on this structured credit-risk dataset.
 
 ### Model Comparison
 
@@ -248,27 +296,22 @@ These results demonstrate the importance of evaluating multiple metrics rather t
 
 The experiments showed that model selection depends on the business objective. If maximizing the detection of defaulted borrowers is the primary goal, the class-balanced Logistic Regression model currently provides the strongest recall performance. If a balance between precision and recall is preferred, XGBoost currently produces the highest F1 Score. Random Forest offers strong overall predictive performance and interpretability.
 
-At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for final selection. Further hyperparameter tuning will be performed on these models to explore potential performance improvements before selecting the final model for evaluation on the test dataset.
+At this stage, Balanced Logistic Regression, Random Forest, and XGBoost remain the strongest candidate models for further optimization. Further hyperparameter tuning will be performed on these models to explore potential performance improvements before selecting the final model for evaluation on the test dataset.
 
 ### Hyperparameter Optimisation
 
-Hyperparameter optimisation was performed to improve model performance and address class imbalance within the dataset. For Logistic Regression, the `class_weight='balanced'` parameter was introduced, which significantly improved the model's ability to identify defaulted loans. A similar approach was applied to XGBoost using the `scale_pos_weight` parameter to give greater importance to the minority default class.
-
-These experiments demonstrated that model performance can be significantly influenced by hyperparameter choices and helped identify the most promising candidate models.
+Initial hyperparameter optimisation was performed to improve model performance and address class imbalance within the dataset. For Logistic Regression, the `class_weight='balanced'` parameter was introduced, which significantly improved the model's ability to identify defaulted loans. A similar approach was applied to XGBoost using the `scale_pos_weight` parameter to give greater importance to the minority default class.
 
 Based on the baseline results, Random Forest and XGBoost have been selected for further hyperparameter tuning in the next phase of the project. Future experiments will focus on tuning key parameters such as the number of trees, tree depth, learning rate, and class balancing settings to further improve predictive performance. All tuning activities will continue to use the development dataset, while the test dataset will remain reserved for final model evaluation.
-
 
 
 # MLOps and Experiment Tracking
 
 ## Experiment Tracking with MLflow
 
-MLflow was used as the experiment tracking framework to record and compare machine learning experiments throughout the project. The objective was to improve experiment management, support reproducibility, and enable systematic comparison of candidate models.
+MLflow was used as the experiment tracking framework to record and compare models throughout the project. MLflow provided a structured approach for managing results and maintaining a history of modelling decisions. A local MLflow tracking store was configured during experimentation. Each model evaluation was recorded as a separate experiment run, allowing performance metrics and configuration settings to be stored in a structured format.
 
-A local MLflow tracking store was configured during experimentation. Each model evaluation was recorded as a separate experiment run, allowing performance metrics and configuration settings to be stored in a structured format.
-
-## Information Tracked
+## Experiment records and Findings
 
 For each experiment, MLflow recorded:
 
@@ -283,93 +326,72 @@ For each experiment, MLflow recorded:
 
 For Neural Network experiments, training loss was additionally recorded across epochs to monitor learning progress and convergence behaviour.
 
-## Experiments Recorded
+```
+#Create local tracking store
+os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
 
-The following experiments were tracked:
+mlflow.set_tracking_uri(
+    "file:///content/mlruns"
+)
 
-| Experiment |
-| --- |
-| Logistic Regression |
-| Logistic Regression (Balanced) |
-| Random Forest |
-| XGBoost |
-| XGBoost (Balanced) |
-| Neural Network |
+mlflow.set_experiment(
+    "Loan_Default_Prediction"
+)
+```
 
-Each run generated a record containing the model configuration and associated evaluation metrics, enabling direct comparison between alternative approaches.
+```
+runs = mlflow.search_runs()
 
-## Benefits of MLflow
-
-MLflow provided several benefits during model development:
-
-- Centralised recording of experiment results.
-- Consistent comparison of multiple models.
-- Reproducible documentation of model configurations.
-- Simplified identification of high\-performing models.
-- Support for future hyperparameter tuning and model version management.
-
-Without experiment tracking, comparing multiple models and configurations can become difficult and error\-prone. MLflow provided a structured approach for managing results and maintaining a history of modelling decisions.
-
-## Current Findings
+runs[[
+    'tags.mlflow.runName',
+    'metrics.Accuracy',
+    'metrics.Precision',
+    'metrics.Recall',
+    'metrics.F1',
+    'metrics.ROC_AUC'
+]]
+```
+<img width="639" height="165" alt="image" src="https://github.com/user-attachments/assets/2113e45c-5053-409b-97b5-adb37d417018" />
 
 The experiment history revealed that different models performed best on different evaluation metrics. Logistic Regression achieved the highest ROC\-AUC, Balanced Logistic Regression achieved the highest recall, Random Forest achieved the highest accuracy, and XGBoost achieved the highest F1 Score. These findings informed the selection of candidate models for further tuning and evaluation.
 
-## Future Extensions
-
-The current use of MLflow focused on experiment tracking and metric logging. Future work will extend the implementation by:
-
-- Recording hyperparameter optimisation runs.
-- Logging trained model artifacts.
-- Tracking computational resource usage.
-- Supporting model versioning and model registry functionality.
-- Integrating deployment and monitoring workflows.
-
-These enhancements will provide a more complete MLOps pipeline and support the transition from experimentation to production deployment.
+Additional experiments, including hyperparameter tuning, GPU-based Neural Network training, final model selection, and future model evaluations, will continue to be tracked using MLflow to ensure consistent experiment management and reproducibility throughout the project.
 
 
 ## Compute Architecture Selection
 
-Model training and experimentation were primarily conducted using CPU-based resources. Given the dataset size of approximately 50,000 loan records and the complexity of the selected models, including Logistic Regression, Random Forest, XGBoost, and a Neural Network, CPU execution provided sufficient performance while maintaining a simple and cost-effective training environment. Logistic Regression, Random Forest, and XGBoost trained efficiently on CPU resources, and the Neural Network also demonstrated successful learning with a consistently decreasing training loss, indicating model convergence. To further evaluate computational efficiency, GPU-based execution is being considered for the Neural Network to compare training time and predictive performance against the CPU implementation. Although CPU resources were appropriate for the current workload, GPU acceleration and High Performance Computing (HPC) architectures remain potential options for future large-scale datasets, more complex neural network architectures, and extensive hyperparameter tuning experiments.
+Model training and experimentation were primarily conducted using CPU-based resources. Given the dataset size and model complexity, CPU execution provided sufficient performance for Logistic Regression, Random Forest, XGBoost, and Neural Network training. The Neural Network showed successful learning through a consistently decreasing training loss. To further investigate computational efficiency, GPU-based training is planned for the Neural Network to compare training time and performance against the CPU implementation. 
 
-# Reproducibility
+## Reproducibility
 
-Reproducibility was a key consideration throughout the project. To ensure that experimental results could be recreated consistently, the dataset was processed through a structured pipeline consisting of train, development, and test dataset creation, skewness correction, feature encoding, feature scaling, and model training.
-
-Intermediate datasets were saved after each major preprocessing stage using the Parquet file format and stored in Google Cloud Storage (GCS). Separate versions were maintained for the training, development, and test datasets, allowing experiments to be reproduced without repeating the full preprocessing workflow.
-
-Machine learning experiments were executed using fixed random seeds where supported, ensuring consistent model training and evaluation results across multiple runs. Model configurations, parameters, and evaluation metrics were also recorded using MLflow to support experiment tracking and comparison.
-
-The project workflow, preprocessing steps, feature engineering decisions, and model configurations were documented to enable another student to reproduce the main experimental results using the same dataset and execution environment.
+Reproducibility was considered throughout the project to ensure that experiments could be repeated and verified. The dataset followed a structured workflow that included train, development, and test data splitting, skewness correction, feature encoding, feature scaling, and model training.
+To support reproducibility, datasets were saved after each major preprocessing stage in Parquet format and stored in Google Cloud Storage (GCS). Separate versions were maintained for the training, development, and test datasets, reducing the need to repeat preprocessing steps.
+Fixed random seeds were used where applicable, and MLflow was used to record model configurations, parameters, and evaluation metrics. In addition, preprocessing steps, feature engineering decisions, and model settings were documented to enable the experiments to be reproduced in the same environment.
 
 
+## Error Analysis and Model Weaknesses
 
-# Error Analysis and Model Weaknesses
+Model performance was evaluated using Accuracy, Precision, Recall, F1 Score, and ROC-AUC. As model development is still ongoing, this section provides observations based on the results obtained so far.
+The experiments showed that all models produced both false positives and false negatives. In a credit-risk context, false negatives are generally more serious because they represent defaulted loans that were not identified by the model.
+Class balancing significantly improved the recall metrics of Logistic Regression, allowing the model to identify more defaulted loans, but this came at the cost of lower precision and an increase in false positive predictions. This highlights the trade-off between detecting risky borrowers and incorrectly flagging safe borrowers.
+The results also showed that different models demonstrated different strengths, indicating that model selection requires balancing multiple performance metrics.
 
-Model performance was evaluated using Accuracy, Precision, Recall, F1 Score, and ROC-AUC. While the class-balanced Logistic Regression model achieved the highest recall among the evaluated models, classification errors were still present.
-
-The model produced both false positives and false negatives. False positives occur when a non-defaulted loan is incorrectly classified as a default, while false negatives occur when a defaulted loan is classified as non-default. In a credit-risk context, false negatives are generally considered the more costly error because they may result in lending to borrowers who subsequently default.
-
-The introduction of class balancing significantly increased recall, enabling the model to identify a much larger proportion of defaulted loans. However, this improvement came at the cost of reduced precision, resulting in a higher number of false positive predictions. This trade-off highlights the challenge of balancing risk detection against unnecessary borrower rejection.
-
-The results also showed that different algorithms prioritised different aspects of performance. Logistic Regression produced the strongest ROC-AUC score, Random Forest achieved the highest overall accuracy, and XGBoost produced the highest F1 Score. These findings demonstrate that no single model performed best across all evaluation metrics.
-
-Potential improvements include additional feature engineering, hyperparameter optimisation, threshold tuning, and the incorporation of additional borrower or macroeconomic variables. Future work will also evaluate tuned models on the held-out test dataset and perform a more detailed investigation of misclassified cases.
 
 # Model Card
 
-## Model Name
+### Model Name
 
 Balanced Logistic Regression
 
-## Purpose
+### Purpose
 
 The model is designed to predict the probability of loan default and support credit-risk assessment within a loan portfolio. The objective is to identify borrowers that are more likely to default and assist with risk management decisions.
 
-## Model Type
+### Model Type
 
 Supervised Binary Classification
 
-## Input Features
+### Input Features
 
 The model was trained using borrower, loan, and financial characteristics, including:
 
@@ -385,18 +407,18 @@ The model was trained using borrower, loan, and financial characteristics, inclu
 - Loan Type
 - Collateral Type
 
-## Target Variable
+### Target Variable
 
 **defaulted**
 
 - 0 = Non-Default
 - 1 = Default
 
-## Training Data
+### Training Data
 
-The model was trained using the loan portfolio dataset covering loans issued between 2015 and 2023. A time-based train, development, and test split was used to reduce the risk of data leakage and better simulate real-world forecasting conditions.
+The model was trained using the loan portfolio dataset covering loans issued between 2015 and 2023. A time-based train, development, and test split was used to reduce the risk of data leakage.
 
-## Evaluation Metrics
+### Evaluation Metrics
 
 | Metric | Value |
 |----------|----------:|
@@ -406,28 +428,46 @@ The model was trained using the loan portfolio dataset covering loans issued bet
 | F1 Score | 0.4205 |
 | ROC-AUC | 0.8696 |
 
-## Strengths
+### Strengths
 
 - Strong ability to identify defaulted loans.
 - Simple and interpretable model structure.
 - Competitive ROC-AUC performance.
 - Effective baseline for credit-risk modelling.
 
-## Limitations
+### Limitations
 
 - Generates a larger number of false positives compared to the standard Logistic Regression model.
 - Performance is influenced by class imbalance.
 - Trained on a synthetic dataset and may not fully reflect real-world lending behaviour.
 - Additional tuning and feature engineering may further improve performance.
 
-## Intended Use
+### Intended Use
 
 The model is intended for educational purposes and credit-risk assessment experiments. Predictions should be used as a decision-support input rather than as a standalone lending decision tool.
 
-## Future Improvements
+## Future Work
 
-- Hyperparameter optimisation.
-- Evaluation on the reserved test dataset.
-- Additional feature engineering.
-- Comparison against tuned Random Forest and XGBoost models.
-- Investigation of alternative classification thresholds.
+The following activities are planned for the next phase of the project:
+
+- Tune the Random Forest and XGBoost models to improve performance.
+- Train the Neural Network using a GPU and compare the results with CPU training.
+- Select the best-performing model based on the tuning results.
+- Evaluate the final model using the reserved test dataset.
+- Perform a more detailed error analysis using confusion matrices and incorrectly classified loans.
+- Explore additional feature engineering opportunities.
+- Test different prediction thresholds to see if model performance can be improved.
+
+MLflow will continue to be used to:
+
+- Track future experiments and tuning runs.
+- Record model parameters and performance metrics.
+- Save trained model artifacts.
+- Support model versioning and experiment comparison.
+- Track resource usage and future deployment-related activities.
+
+These steps will help improve model performance and support the selection of the most suitable model for loan default prediction.
+
+## AI Usage 
+
+AI tools was used to support research, concept clarification, code troubleshooting, and report drafting during this project. All experimental work, model training, evaluation, and final project decisions were completed and verified by the author.
