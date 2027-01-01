@@ -94,7 +94,7 @@ A chronological split was chosen because the model should learn from earlier loa
 
 ## Milestone 1: Data storage
 
-I downloaded the seven CSV files using `kagglehub`, created a GCS bucket and uploaded the original data. I also loaded the files into BigQuery tables for SQL exploration.
+The seven CSV files were downloaded using `kagglehub`, created a GCS bucket and uploaded the original data. Also the files were loaded into BigQuery for SQL exploration.
 
 The original CSVs were kept unchanged. Processed files were saved as **Parquet** because they are compressed and preserve column types, making them convenient for later analysis and model training.
 
@@ -126,9 +126,9 @@ This produces **23 numerical model features**. The encoder and scaler were fitte
 
 ### Models and tuning
 
-I initially compared six configurations across four model families: Logistic Regression, balanced Logistic Regression, Random Forest, XGBoost, balanced XGBoost and a neural network.
+An initial comparison was done using six configurations across four model families: Logistic Regression, balanced Logistic Regression, Random Forest, XGBoost, balanced XGBoost and a neural network.
 
-Logistic Regression had the highest baseline ROC-AUC, while XGBoost had the highest baseline F1-score. I then shortlisted both model families and ran a **20-trial random search for each** using the 2021 development set.
+Logistic Regression had the highest baseline ROC-AUC, while XGBoost had the highest baseline F1-score. Both model families were shortlisted and then ran a **20-trial random search for each** using the 2021 development set.
 
 | Best tuned candidate | Development ROC-AUC | Average Precision | Selected threshold | Recall at threshold |
 |---|---:|---:|---:|---:|
@@ -165,7 +165,7 @@ For API predictions, the saved objects are loaded and used with `transform()`. T
 
 ## Milestone 4: Serving, load testing and retraining
 
-### Inference service (Lab 10)
+### Inference service
 
 The final XGBoost model is served using **FastAPI**. It exposes:
 
@@ -178,17 +178,17 @@ The final XGBoost model is served using **FastAPI**. It exposes:
 
 The API validates the input, applies saved preprocessing and returns the default score, classification, threshold and model version. Invalid requests return HTTP 422. The reported parity check matched Milestone 3 predictions, and 13 automated API tests passed.
 
-### Load testing (Lab 11)
+### Load testing
 
 Locust was used to send prediction requests at increasing levels of concurrency on a Colab environment with **2 CPU cores and 13.6 GB RAM**. The chosen target was **p95 latency below 100 ms**.
 
 The final no-wait tests showed that the one-worker API handled about 70 requests per second before latency increased sharply. Two workers provided some improvement at high concurrency, but not twice the throughput. Batch requests were much more efficient when many loans were scored together.
 
-These measurements were made in Colab, not on a dedicated production server. Longer tests and separate load-generation hardware would be needed for reliable deployment capacity planning.
+These measurements were made in Colab. Longer tests and separate load-generation hardware would be needed for reliable deployment capacity planning.
 
-### Continuous retraining (Lab 12)
+### Continuous retraining
 
-The 2021 loans were used to simulate new labelled data arriving after the original training period:
+The 2021 loans (dev set) were used to simulate new labelled data arriving after the original training period:
 
 - **4,180 loans** from January–September 2021 were added to training.
 - **1,384 loans** from October–December 2021 were reserved as a decision set.
@@ -215,7 +215,7 @@ The project was developed in Google Colab using Google Cloud Storage. The steps 
 
 1. **Prepare access.** Use a Google account with Colab and access to a Google Cloud project and GCS bucket. The original project bucket is private.
 2. **Install dependencies.** Use the versions listed in [requirements.txt](requirements.txt), then authenticate to Google Cloud in Colab.
-3. **Run Milestone 1.** Download the original CSV files (or provide copies if the Kaggle source is unavailable), create the bucket and upload the raw files. The BigQuery load is for SQL exploration.
+3. **Run Milestone 1.** Download the original CSV files from Kaggle (or provided copies in GCS if the Kaggle source is unavailable), create the bucket and upload the raw files. The BigQuery load is for SQL exploration.
 4. **Run Milestone 2.** Explore and clean the loan data and save the processed dataset to GCS.
 5. **Run Milestone 3.** Create the chronological splits, train and tune models, select XGBoost and save the final model and threshold.
 6. **Run the preprocessing notebook.** Fit the encoder and scaler on the original 2015–2020 training loans and save the objects and configuration to GCS.
@@ -239,4 +239,4 @@ The API code, tests, Dockerfile and serving bundle are generated by the Mileston
 
 ## AI usage
 
-Claude (Anthropic) and Microsoft Copilot were used for explanations, coding support, debugging and documentation assistance. The code and reported results remain the author's responsibility. The final project report contains the fuller AI usage disclosure.
+Claude (Anthropic) and Microsoft Copilot were used for explanations, coding support, debugging and documentation assistance. The project workflow, technical decisions, including the selection of the final model, and the accuracy of the code and reported results remain the author's responsibility.
